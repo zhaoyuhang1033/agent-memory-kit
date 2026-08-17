@@ -1,0 +1,4 @@
+# Local secrets
+db_connection.txt
+ssh.txt
+docs/connection_info.txt
