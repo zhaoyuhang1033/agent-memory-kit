@@ -2,3 +2,16 @@
 db_connection.txt
 ssh.txt
 docs/connection_info.txt
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+mypy-cache/
+.ruff_cache/
+.venv/
+
+# Local environment files
+.env
+backend/.env

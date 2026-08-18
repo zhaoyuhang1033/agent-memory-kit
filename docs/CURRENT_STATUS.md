@@ -2,7 +2,7 @@
 
 ## 当前阶段
 
-**Stage：** Project Initialization
+**Stage：** M1 — Backend Foundation Completed
 
 **Target Milestone：** M1 — Multi-user Streaming Chat
 
@@ -61,14 +61,14 @@ Persist Messages
 
 ## M1 Checklist
 
-- [ ] 初始化 Repository Structure
+- [x] 初始化 Repository Structure
 - [ ] 初始化 React Frontend
-- [ ] 初始化 FastAPI Backend
-- [ ] 增加 Application Config
-- [ ] 增加 PostgreSQL Docker Compose
-- [ ] 配置 SQLAlchemy Async Engine
-- [ ] 配置 Alembic
-- [ ] 增加 `/health`
+- [x] 初始化 FastAPI Backend
+- [x] 增加 Application Config
+- [x] 增加 PostgreSQL Docker Compose
+- [x] 配置 SQLAlchemy Async Engine
+- [x] 配置 Alembic
+- [x] 增加 `/health`
 - [ ] 增加 users table
 - [ ] 实现 Register
 - [ ] 实现 Login
@@ -111,18 +111,41 @@ Persist Messages
 - [ ] Supersede
 - [ ] Memory Events
 
-## 下一步推荐任务
+## 已完成：M1A — Backend Foundation
 
-优先初始化 Backend Foundation：
+- FastAPI Application Factory 与统一 API Router
+- Pydantic Settings 环境配置
+- SQLAlchemy 2.x Async Engine、Session Factory 与请求级 Session Dependency
+- PostgreSQL 16 Docker Compose 开发配置
+- Alembic Async Migration Environment
+- `GET /health` Liveness API
+- pytest、Ruff、mypy 基础配置
+- PostgreSQL `SELECT 1` 集成测试
+
+验证结果：
 
 ```text
-FastAPI
-Pydantic Settings
-SQLAlchemy Async
-Alembic
-PostgreSQL
-pytest
-GET /health
+pytest: 3 passed（默认测试）
+pytest -m integration: 1 passed（使用本地忽略提交的连接配置）
+ruff: passed
+mypy: passed
+```
+
+当前开发环境未提供 Docker CLI，因此 `docker-compose.yml` 已完成但尚未在本机执行验证。
+
+## 下一步推荐任务
+
+开始 M1B — User + Authentication：
+
+```text
+User Model
+→ Initial Alembic Migration
+→ Password Hashing
+→ Register
+→ Login
+→ JWT Authentication
+→ Current User
+→ User Isolation Tests
 ```
 
 当前阶段不要引入：
