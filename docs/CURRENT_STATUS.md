@@ -2,7 +2,7 @@
 
 ## 当前阶段
 
-**Stage：** M1 — Backend Foundation Completed
+**Stage：** M1B — User + Authentication Completed
 
 **Target Milestone：** M1 — Multi-user Streaming Chat
 
@@ -69,10 +69,10 @@ Persist Messages
 - [x] 配置 SQLAlchemy Async Engine
 - [x] 配置 Alembic
 - [x] 增加 `/health`
-- [ ] 增加 users table
-- [ ] 实现 Register
-- [ ] 实现 Login
-- [ ] 实现 JWT Authentication
+- [x] 增加 users table
+- [x] 实现 Register
+- [x] 实现 Login
+- [x] 实现 JWT Authentication
 - [ ] 增加 conversations table
 - [ ] 增加 messages table
 - [ ] 实现 Conversation API
@@ -133,19 +133,45 @@ mypy: passed
 
 当前开发环境未提供 Docker CLI，因此 `docker-compose.yml` 已完成但尚未在本机执行验证。
 
-## 下一步推荐任务
+## 已完成：M1B — User + Authentication
 
-开始 M1B — User + Authentication：
+- UUID User Model 与首份 Alembic Migration
+- email 规范化与数据库唯一约束
+- Argon2id Password Hashing
+- `POST /api/v1/auth/register`
+- `POST /api/v1/auth/login`
+- HS256 JWT Access Token
+- `GET /api/v1/auth/me`
+- 统一 Authentication / Validation Error Response
+- Current User FastAPI Dependency
+- 两个用户 Token 身份隔离集成测试
+
+验证结果：
 
 ```text
-User Model
-→ Initial Alembic Migration
-→ Password Hashing
-→ Register
-→ Login
-→ JWT Authentication
-→ Current User
-→ User Isolation Tests
+pytest: 16 passed（默认测试）
+pytest -m integration: 4 passed（真实 PostgreSQL）
+ruff: passed
+mypy: passed
+alembic upgrade head: passed
+alembic downgrade SQL generation: passed（未在远程数据库执行破坏性 downgrade）
+```
+
+真实 PostgreSQL 当前保持在 `20260819_0001` head。完整的 Conversation 数据隔离将在 M1C
+实现 Conversation Ownership 后验证。
+
+## 下一步推荐任务
+
+开始 M1C — Conversation + Message Persistence：
+
+```text
+Conversation Model
+→ Message Model
+→ Alembic Migration
+→ Conversation CRUD
+→ Message History API
+→ Conversation Ownership
+→ Cross-user Access Tests
 ```
 
 当前阶段不要引入：

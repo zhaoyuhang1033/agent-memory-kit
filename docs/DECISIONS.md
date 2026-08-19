@@ -231,3 +231,34 @@ Memory 发生变化时，优先把旧 Memory 标记为 `superseded`。
 - Evaluation
 - Audit
 - Memory Replay
+
+---
+
+## ADR-010 — M1 Authentication 使用 Argon2id 与短期 JWT
+
+**Status：** Accepted
+
+### Decision
+
+M1B 的认证方案使用：
+
+- `pwdlib` 的推荐 Argon2 实现保存密码 Hash；
+- HS256 签名的 JWT Access Token；
+- Access Token 默认有效期为 30 分钟；
+- JWT `sub` 保存 User UUID；
+- `/auth/me` 根据 `sub` 回查数据库中的 User；
+- 登录 API 使用 JSON Request Body。
+
+第一版不实现 Refresh Token、Token Blacklist、Logout、OAuth 和邮箱验证。
+
+### Reason
+
+该方案满足 MVP 的注册、登录和用户身份隔离需求，同时保持实现简单。短期 Token 限制泄漏
+后的有效窗口；数据库回查保证已删除的用户不能继续仅凭旧 Token 访问系统。
+
+### Consequence
+
+- JWT Secret 必须通过环境变量提供，不能提交到 Git；
+- Access Token 过期后用户需要重新登录；
+- 服务重启不影响已签发 Token，但更换 JWT Secret 会使旧 Token 全部失效；
+- 如果未来需要长期会话，再单独设计 Refresh Token Rotation 与撤销策略。

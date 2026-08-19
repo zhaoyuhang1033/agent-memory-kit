@@ -163,7 +163,7 @@ M1E  Minimal React Client + User Isolation Verification
 
 ## 当前进度
 
-M1A — Backend Foundation 已完成：
+M1A — Backend Foundation 与 M1B — User + Authentication 已完成：
 
 - FastAPI Application Factory；
 - Pydantic Settings；
@@ -173,8 +173,13 @@ M1A — Backend Foundation 已完成：
 - Health API；
 - pytest、Ruff、mypy 基础设施；
 - PostgreSQL 集成测试。
+- UUID User Model 与 Alembic Migration；
+- Argon2id Password Hashing；
+- Register、Login 与 Current User API；
+- JWT Access Token；
+- 统一认证错误响应与身份隔离测试。
 
-下一阶段是 M1B — User + Authentication。
+下一阶段是 M1C — Conversation + Message Persistence。
 
 最新、最准确的开发进度以 [`docs/CURRENT_STATUS.md`](docs/CURRENT_STATUS.md) 为准。
 

@@ -104,8 +104,8 @@ ORM Model 发生变化
   → PostgreSQL Schema 更新
 ```
 
-M1A 目前没有业务数据表，所以还没有创建空 Migration。第一份 Migration 将在 M1B
-增加 `users` 表时生成。
+M1B 已创建第一份 Migration：`20260819_0001_create_users.py`。它负责创建使用 UUID 主键、
+唯一 email 约束和 UTC 时间字段的 `users` 表。
 
 ### pytest
 
@@ -321,6 +321,23 @@ fi
 
 环境变量只在当前 Git Bash 终端及其子进程中生效。重新打开终端后需要再次加载。
 
+### 配置 JWT Secret
+
+Authentication API 要求提供至少 32 个字符的 `JWT_SECRET`。首次配置时可以复制示例文件：
+
+```bash
+cp .env.example .env
+```
+
+然后使用 Git Bash 生成随机 Secret：
+
+```bash
+openssl rand -hex 32
+```
+
+把输出写入本地 `.env` 的 `JWT_SECRET`。不要提交 `.env`，也不要在日志、截图或聊天中
+粘贴真实 Secret。测试代码会使用独立的固定测试 Secret，不依赖开发环境 Secret。
+
 ## 五、验证 PostgreSQL 连接
 
 确保已经执行上一节的连接配置，然后运行：
@@ -337,16 +354,17 @@ python -m pytest -m integration -p no:cacheprovider
 期望结果：
 
 ```text
-1 passed
+4 passed
 ```
 
-当前数据库集成测试只执行：
+数据库集成测试包括基础连接检查：
 
 ```sql
 SELECT 1
 ```
 
-它只验证连接和异步查询是否正常，不修改业务数据。
+以及 M1B Authentication API 的 Register、Login、Current User 和双用户身份隔离验证。
+认证测试运行在外层事务中，测试结束后回滚创建的 User，不保留测试业务数据。
 
 ## 六、启动 FastAPI
 
@@ -395,6 +413,22 @@ FastAPI 自动生成的 Swagger API 文档：
 http://127.0.0.1:8000/docs
 ```
 
+M1B Authentication API：
+
+```text
+POST /api/v1/auth/register
+POST /api/v1/auth/login
+GET  /api/v1/auth/me
+```
+
+Register 和 Login 使用 JSON Request Body。`/auth/me` 使用：
+
+```text
+Authorization: Bearer <access_token>
+```
+
+Access Token 默认有效期为 30 分钟。第一版不提供 Refresh Token、Logout、OAuth 或邮箱验证。
+
 验证结束后，在运行 Uvicorn 的终端按 `Ctrl+C` 停止服务。
 
 ## 八、运行自动化测试
@@ -408,10 +442,10 @@ python -m pytest -p no:cacheprovider
 期望结果：
 
 ```text
-3 passed, 1 deselected
+16 passed, 4 deselected
 ```
 
-这里的 `1 deselected` 是数据库集成测试。默认测试主动排除它，从而保证日常测试快速且
+这里的 `4 deselected` 是数据库集成测试。默认测试主动排除它，从而保证日常测试快速且
 不会意外访问外部数据库。
 
 显式运行数据库集成测试：
@@ -460,9 +494,13 @@ Success: no issues found
 python -m alembic heads
 ```
 
-M1A 尚无 Migration，因此当前没有输出是正常现象。
+M1B 当前只有一个 Migration Head，期望输出：
 
-M1B 创建第一份 Migration 后，常用命令将包括：
+```text
+20260819_0001 (head)
+```
+
+常用命令包括：
 
 ```bash
 # 把数据库升级到最新版本
