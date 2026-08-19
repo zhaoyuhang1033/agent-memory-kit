@@ -262,3 +262,47 @@ M1B 的认证方案使用：
 - Access Token 过期后用户需要重新登录；
 - 服务重启不影响已签发 Token，但更换 JWT Secret 会使旧 Token 全部失效；
 - 如果未来需要长期会话，再单独设计 Refresh Token Rotation 与撤销策略。
+
+---
+
+## ADR-011 — 业务表不使用数据库物理外键
+
+**Status：** Accepted
+
+### Decision
+
+项目业务表之间不创建数据库物理外键（`FOREIGN KEY`），包括但不限于：
+
+```text
+conversations.user_id
+messages.user_id
+messages.conversation_id
+memories.user_id
+memory_events.memory_id
+```
+
+表之间仍然保留明确的 UUID 归属字段。逻辑关联和数据完整性由 Application Code 维护：
+
+- Repository Query 显式携带 Owner 条件；
+- Service 在写入前验证关联资源和 Ownership；
+- 关联字段只能来自认证上下文或已验证的服务端对象，不能信任客户端传入的 Owner；
+- 删除聚合数据时，在同一事务中按明确顺序清理关联记录；
+- Integration Test 验证跨用户隔离、关联写入和删除完整性。
+
+SQLAlchemy Relationship 可以作为对象导航工具，但不能被视为完整性保证。没有明确需要时，
+优先使用显式 Repository Query，避免隐式加载绕过 User Scope。
+
+### Reason
+
+物理外键能提供数据库级引用完整性，但也会增加表结构演进、数据修正、批量迁移、删除顺序
+和实验性 Schema 调整的复杂度。本项目处于快速研究和迭代阶段，选择由应用层显式控制关联
+规则，以降低数据表修改成本并保持业务行为可测试。
+
+### Consequence
+
+- 数据库不会自动阻止孤立记录，应用代码必须承担完整性责任；
+- 不使用 `ON DELETE CASCADE`，所有关联删除必须由 Service 显式执行；
+- 用户级表原则上直接保存 `user_id`，以便所有 Query 强制 User Scope；
+- Repository 不提供容易绕过 Owner 的通用读取方法；
+- 数据修复脚本和后台任务也必须复用相同的归属与事务规则；
+- 如果未来出现应用层无法可靠维护完整性的场景，需要重新评估本决策。

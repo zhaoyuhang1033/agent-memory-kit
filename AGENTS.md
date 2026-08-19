@@ -88,6 +88,10 @@ Memory Core 的核心业务逻辑不应该依赖 LangGraph。
 ### Database
 
 - 数据库结构变更必须通过 Alembic migration。
+- 业务表之间不使用数据库物理外键（FOREIGN KEY）；使用显式归属字段、Repository 查询、
+  Service 校验和事务维护逻辑关联与数据完整性。
+- 删除具有关联数据的资源时，必须由 Service 在同一事务中显式清理关联记录；不能依赖
+  数据库级联删除。
 - 所有用户级数据必须包含 `user_id`，或具备清晰的用户归属链路。
 - 所有读取用户数据的 Query 必须保证用户隔离。
 - Memory 更新尽量保留历史状态，不进行不可追踪的覆盖。
