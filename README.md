@@ -163,7 +163,8 @@ M1E  Minimal React Client + User Isolation Verification
 
 ## 当前进度
 
-M1A — Backend Foundation 与 M1B — User + Authentication 已完成：
+M1A — Backend Foundation、M1B — User + Authentication 与 M1C — Conversation +
+Message Persistence 已完成：
 
 - FastAPI Application Factory；
 - Pydantic Settings；
@@ -178,8 +179,12 @@ M1A — Backend Foundation 与 M1B — User + Authentication 已完成：
 - Register、Login 与 Current User API；
 - JWT Access Token；
 - 统一认证错误响应与身份隔离测试。
+- Conversation / Message 数据模型与无物理外键 Migration；
+- Conversation CRUD、归档与 Cursor Pagination；
+- Message History API 与跨用户访问隔离；
+- Conversation 删除时显式事务清理 Message。
 
-下一阶段是 M1C — Conversation + Message Persistence。
+下一阶段是 M1D — LLM Provider + SSE Chat。
 
 最新、最准确的开发进度以 [`docs/CURRENT_STATUS.md`](docs/CURRENT_STATUS.md) 为准。
 

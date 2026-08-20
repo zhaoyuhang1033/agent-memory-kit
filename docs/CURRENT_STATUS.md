@@ -2,7 +2,7 @@
 
 ## 当前阶段
 
-**Stage：** M1B — User + Authentication Completed
+**Stage：** M1C — Conversation + Message Persistence Completed
 
 **Target Milestone：** M1 — Multi-user Streaming Chat
 
@@ -73,16 +73,16 @@ Persist Messages
 - [x] 实现 Register
 - [x] 实现 Login
 - [x] 实现 JWT Authentication
-- [ ] 增加 conversations table
-- [ ] 增加 messages table
-- [ ] 实现 Conversation API
-- [ ] 实现 Message History API
+- [x] 增加 conversations table
+- [x] 增加 messages table
+- [x] 实现 Conversation API
+- [x] 实现 Message History API
 - [ ] 增加 LLM Provider Abstraction
 - [ ] 实现 SSE Chat Endpoint
 - [ ] 持久化 User Message
 - [ ] 持久化 Assistant Message
 - [ ] 实现基础 React Chat Page
-- [ ] 验证不同 User 的数据隔离
+- [x] 验证不同 User 的数据隔离
 
 ## 尚未开始
 
@@ -157,21 +157,47 @@ alembic upgrade head: passed
 alembic downgrade SQL generation: passed（未在远程数据库执行破坏性 downgrade）
 ```
 
-真实 PostgreSQL 当前保持在 `20260819_0001` head。完整的 Conversation 数据隔离将在 M1C
-实现 Conversation Ownership 后验证。
+M1B 完成时 PostgreSQL 位于 `20260819_0001` head；Conversation Ownership 与完整访问隔离
+已在后续 M1C 中实现和验证。
+
+## 已完成：M1C — Conversation + Message Persistence
+
+- Conversation 与 Message ORM Model
+- 无物理外键的 `20260819_0002` Alembic Migration
+- Conversation Create / List / Get / Update / Delete API
+- Active / Archived 状态管理
+- Base64 URL-safe Cursor Pagination
+- Message History API
+- Repository Query 强制 User Scope
+- Conversation 删除时显式事务清理 Message
+- 跨用户 Conversation / Message 访问隔离
+- 数据库级零 Foreign Key 验证
+
+验证结果：
+
+```text
+pytest: 24 passed（默认测试）
+pytest -m integration: 8 passed（真实 PostgreSQL）
+ruff: passed
+mypy: passed
+alembic check: no new upgrade operations
+alembic downgrade SQL generation: passed（未在远程数据库执行破坏性 downgrade）
+```
+
+真实 PostgreSQL 当前保持在 `20260819_0002` head。Message 写入、Assistant 状态转换和
+Conversation 活跃时间更新将在 M1D Chat Streaming 中实现。
 
 ## 下一步推荐任务
 
-开始 M1C — Conversation + Message Persistence：
+开始 M1D — LLM Provider + SSE Chat：
 
 ```text
-Conversation Model
-→ Message Model
-→ Alembic Migration
-→ Conversation CRUD
-→ Message History API
-→ Conversation Ownership
-→ Cross-user Access Tests
+LLM Provider Abstraction
+→ User Message Persistence
+→ Assistant Message State
+→ SSE Streaming
+→ Assistant Message Persistence
+→ Failure State Tests
 ```
 
 当前阶段不要引入：

@@ -97,3 +97,19 @@ def invalid_token() -> AppError:
         message="The access token is invalid or expired.",
         headers={"WWW-Authenticate": "Bearer"},
     )
+
+
+def conversation_not_found() -> AppError:
+    return AppError(
+        status_code=404,
+        code="conversation_not_found",
+        message="Conversation was not found.",
+    )
+
+
+def invalid_cursor() -> AppError:
+    return AppError(
+        status_code=400,
+        code="invalid_cursor",
+        message="The pagination cursor is invalid.",
+    )

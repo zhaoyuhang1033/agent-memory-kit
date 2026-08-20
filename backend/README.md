@@ -354,7 +354,7 @@ python -m pytest -m integration -p no:cacheprovider
 期望结果：
 
 ```text
-4 passed
+8 passed
 ```
 
 数据库集成测试包括基础连接检查：
@@ -363,8 +363,8 @@ python -m pytest -m integration -p no:cacheprovider
 SELECT 1
 ```
 
-以及 M1B Authentication API 的 Register、Login、Current User 和双用户身份隔离验证。
-认证测试运行在外层事务中，测试结束后回滚创建的 User，不保留测试业务数据。
+以及 Authentication、Conversation CRUD、Message History、Cursor Pagination、跨用户隔离
+和数据库零 Foreign Key 验证。集成测试运行在外层事务中，测试结束后回滚创建的业务数据。
 
 ## 六、启动 FastAPI
 
@@ -429,6 +429,20 @@ Authorization: Bearer <access_token>
 
 Access Token 默认有效期为 30 分钟。第一版不提供 Refresh Token、Logout、OAuth 或邮箱验证。
 
+M1C Conversation API：
+
+```text
+POST   /api/v1/conversations
+GET    /api/v1/conversations
+GET    /api/v1/conversations/{conversation_id}
+PATCH  /api/v1/conversations/{conversation_id}
+DELETE /api/v1/conversations/{conversation_id}
+GET    /api/v1/conversations/{conversation_id}/messages
+```
+
+Conversation List 和 Message History 使用不透明 Cursor Pagination。所有资源查询强制当前
+User Scope；不存在与跨用户访问统一返回 `conversation_not_found`。
+
 验证结束后，在运行 Uvicorn 的终端按 `Ctrl+C` 停止服务。
 
 ## 八、运行自动化测试
@@ -442,10 +456,10 @@ python -m pytest -p no:cacheprovider
 期望结果：
 
 ```text
-16 passed, 4 deselected
+24 passed, 8 deselected
 ```
 
-这里的 `4 deselected` 是数据库集成测试。默认测试主动排除它，从而保证日常测试快速且
+这里的 `8 deselected` 是数据库集成测试。默认测试主动排除它，从而保证日常测试快速且
 不会意外访问外部数据库。
 
 显式运行数据库集成测试：
@@ -494,10 +508,10 @@ Success: no issues found
 python -m alembic heads
 ```
 
-M1B 当前只有一个 Migration Head，期望输出：
+M1C 当前 Migration Head，期望输出：
 
 ```text
-20260819_0001 (head)
+20260819_0002 (head)
 ```
 
 常用命令包括：

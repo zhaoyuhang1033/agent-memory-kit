@@ -8,8 +8,11 @@ from app.core.config import Settings, get_settings
 from app.core.exceptions import authentication_required
 from app.db.models.user import User
 from app.db.session import get_db_session
+from app.repositories.conversation_repository import ConversationRepository
+from app.repositories.message_repository import MessageRepository
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
+from app.services.conversation_service import ConversationService
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -38,3 +41,17 @@ async def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_conversation_service(session: DatabaseSession) -> ConversationService:
+    return ConversationService(
+        session,
+        ConversationRepository(session),
+        MessageRepository(session),
+    )
+
+
+ConversationServiceDependency = Annotated[
+    ConversationService,
+    Depends(get_conversation_service),
+]
