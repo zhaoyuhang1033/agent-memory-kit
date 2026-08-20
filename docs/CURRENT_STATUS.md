@@ -2,7 +2,7 @@
 
 ## 当前阶段
 
-**Stage：** M1C — Conversation + Message Persistence Completed
+**Stage：** M1E — React Chat Frontend Completed
 
 **Target Milestone：** M1 — Multi-user Streaming Chat
 
@@ -62,7 +62,7 @@ Persist Messages
 ## M1 Checklist
 
 - [x] 初始化 Repository Structure
-- [ ] 初始化 React Frontend
+- [x] 初始化 React Frontend
 - [x] 初始化 FastAPI Backend
 - [x] 增加 Application Config
 - [x] 增加 PostgreSQL Docker Compose
@@ -77,11 +77,11 @@ Persist Messages
 - [x] 增加 messages table
 - [x] 实现 Conversation API
 - [x] 实现 Message History API
-- [ ] 增加 LLM Provider Abstraction
-- [ ] 实现 SSE Chat Endpoint
-- [ ] 持久化 User Message
-- [ ] 持久化 Assistant Message
-- [ ] 实现基础 React Chat Page
+- [x] 增加 LLM Provider Abstraction
+- [x] 实现 SSE Chat Endpoint
+- [x] 持久化 User Message
+- [x] 持久化 Assistant Message
+- [x] 实现基础 React Chat Page
 - [x] 验证不同 User 的数据隔离
 
 ## 尚未开始
@@ -187,17 +187,63 @@ alembic downgrade SQL generation: passed（未在远程数据库执行破坏性 
 真实 PostgreSQL 当前保持在 `20260819_0002` head。Message 写入、Assistant 状态转换和
 Conversation 活跃时间更新将在 M1D Chat Streaming 中实现。
 
-## 下一步推荐任务
+## 已完成：M1D — LLM Provider + SSE Chat
 
-开始 M1D — LLM Provider + SSE Chat：
+- OpenAI-compatible Streaming LLM Provider 与可替换 Protocol
+- `POST /api/v1/conversations/{id}/messages` SSE Chat API
+- `message.start`、`message.delta`、`message.done`、`message.error` 事件
+- User Message 在调用 LLM 前持久化
+- Assistant Message `streaming -> completed / failed` 状态转换
+- LLM 失败时保留已收到的部分响应
+- 最近 50 条已完成 Message 作为 Conversation Context
+- Chat 写入与读取继续强制 User Scope
+- Chat 活动显式更新 Conversation `updated_at`
+
+验证结果：
 
 ```text
-LLM Provider Abstraction
-→ User Message Persistence
-→ Assistant Message State
-→ SSE Streaming
-→ Assistant Message Persistence
-→ Failure State Tests
+pytest: 27 passed（默认测试）
+ruff: passed
+mypy app tests: passed
+DeepSeek real streaming connectivity: passed（使用本地忽略的 connection_info 凭据）
+integration: 本机 PostgreSQL 未运行，11 个测试未执行完成
+```
+
+## 已完成：M1E — React Chat Frontend
+
+- React 19 + TypeScript + Vite 前端工程
+- 注册、登录、Token 本地会话与退出登录
+- Conversation 创建、选择、归档和删除
+- Message History 加载与状态展示
+- Fetch Stream 解析 SSE Chat Event
+- User / Assistant 乐观消息显示与流式增量更新
+- Desktop / Mobile 响应式 Chat UI
+- FastAPI 本地开发 CORS 配置
+- 前端 API Base URL 环境配置
+
+验证结果：
+
+```text
+frontend build: passed
+frontend lint: passed
+backend pytest: 28 passed（默认测试）
+backend ruff: passed
+backend mypy: passed
+```
+
+M1 — Multi-user Streaming Chat 的代码范围已完成。进入 M2 前，应在本地 PostgreSQL 启动后执行完整集成测试和一次浏览器端到端联调。
+
+## 下一步推荐任务
+
+开始 M2 — Memory Extraction：
+
+```text
+Memory Data Model
+→ MemoryCandidate Schema
+→ MemoryExtractor
+→ Structured Output
+→ Extraction Trigger
+→ Memory Inspector UI
 ```
 
 当前阶段不要引入：

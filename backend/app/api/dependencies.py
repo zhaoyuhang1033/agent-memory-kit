@@ -12,7 +12,9 @@ from app.repositories.conversation_repository import ConversationRepository
 from app.repositories.message_repository import MessageRepository
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
+from app.services.chat_service import ChatService
 from app.services.conversation_service import ConversationService
+from app.services.llm_provider import LLMProvider, OpenAICompatibleProvider
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -55,3 +57,24 @@ ConversationServiceDependency = Annotated[
     ConversationService,
     Depends(get_conversation_service),
 ]
+
+
+def get_llm_provider(settings: AppSettings) -> LLMProvider:
+    return OpenAICompatibleProvider(settings)
+
+
+LLMProviderDependency = Annotated[LLMProvider, Depends(get_llm_provider)]
+
+
+def get_chat_service(
+    session: DatabaseSession, llm: LLMProviderDependency
+) -> ChatService:
+    return ChatService(
+        session,
+        ConversationRepository(session),
+        MessageRepository(session),
+        llm,
+    )
+
+
+ChatServiceDependency = Annotated[ChatService, Depends(get_chat_service)]

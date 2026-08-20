@@ -1,22 +1,40 @@
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 
 import pytest
+from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
+from app.api.dependencies import get_llm_provider
 from app.core.config import get_settings
 from app.db.models.message import Message, MessageRole, MessageStatus
 from app.db.session import get_db_session
 from app.main import create_app
+from app.services.llm_provider import LLMMessage
 
 
 @dataclass
 class ConversationTestContext:
     client: AsyncClient
     session: AsyncSession
+    application: FastAPI
+
+
+class StubLLMProvider:
+    def __init__(self, chunks: list[str] | None = None, error: Exception | None = None) -> None:
+        self.chunks = chunks or []
+        self.error = error
+        self.calls: list[list[LLMMessage]] = []
+
+    async def stream(self, messages: Sequence[LLMMessage]) -> AsyncIterator[str]:
+        self.calls.append(list(messages))
+        for chunk in self.chunks:
+            yield chunk
+        if self.error is not None:
+            raise self.error
 
 
 @pytest.fixture
@@ -33,7 +51,7 @@ async def conversation_context() -> AsyncIterator[ConversationTestContext]:
         application.dependency_overrides[get_db_session] = override_db_session
         transport = ASGITransport(app=application)
         async with AsyncClient(transport=transport, base_url="http://test") as client:
-            yield ConversationTestContext(client=client, session=session)
+            yield ConversationTestContext(client=client, session=session, application=application)
 
         await session.close()
         await transaction.rollback()
@@ -191,3 +209,91 @@ async def test_conversation_tables_have_no_physical_foreign_keys(
     )
 
     assert result.scalar_one() == 0
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_chat_stream_persists_completed_messages(
+    conversation_context: ConversationTestContext,
+) -> None:
+    client = conversation_context.client
+    provider = StubLLMProvider(["Hello", " there"])
+    conversation_context.application.dependency_overrides[get_llm_provider] = lambda: provider
+    token = await create_user_token(client, "chat-owner@example.com")
+    headers = auth_headers(token)
+    created = await client.post("/api/v1/conversations", json={}, headers=headers)
+    conversation_id = created.json()["id"]
+
+    response = await client.post(
+        f"/api/v1/conversations/{conversation_id}/messages",
+        json={"content": " Say hello "},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    assert "event: message.start" in response.text
+    assert response.text.count("event: message.delta") == 2
+    assert "event: message.done" in response.text
+    history = await client.get(
+        f"/api/v1/conversations/{conversation_id}/messages", headers=headers
+    )
+    persisted = [
+        (item["role"], item["content"], item["status"])
+        for item in history.json()["items"]
+    ]
+    assert persisted == [
+        ("user", "Say hello", "completed"),
+        ("assistant", "Hello there", "completed"),
+    ]
+    assert provider.calls[0][-1] == LLMMessage(role="user", content="Say hello")
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_chat_stream_persists_partial_failed_message(
+    conversation_context: ConversationTestContext,
+) -> None:
+    client = conversation_context.client
+    provider = StubLLMProvider(["Partial"], RuntimeError("provider unavailable"))
+    conversation_context.application.dependency_overrides[get_llm_provider] = lambda: provider
+    token = await create_user_token(client, "failed-chat@example.com")
+    headers = auth_headers(token)
+    created = await client.post("/api/v1/conversations", json={}, headers=headers)
+    conversation_id = created.json()["id"]
+
+    response = await client.post(
+        f"/api/v1/conversations/{conversation_id}/messages",
+        json={"content": "Hello"},
+        headers=headers,
+    )
+
+    assert "event: message.error" in response.text
+    assert "event: message.done" not in response.text
+    history = await client.get(
+        f"/api/v1/conversations/{conversation_id}/messages", headers=headers
+    )
+    assert history.json()["items"][-1]["content"] == "Partial"
+    assert history.json()["items"][-1]["status"] == "failed"
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_chat_rejects_other_users_conversation_before_streaming(
+    conversation_context: ConversationTestContext,
+) -> None:
+    client = conversation_context.client
+    token_a = await create_user_token(client, "chat-a@example.com")
+    token_b = await create_user_token(client, "chat-b@example.com")
+    created = await client.post(
+        "/api/v1/conversations", json={}, headers=auth_headers(token_a)
+    )
+
+    response = await client.post(
+        f"/api/v1/conversations/{created.json()['id']}/messages",
+        json={"content": "Intrusion"},
+        headers=auth_headers(token_b),
+    )
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "conversation_not_found"

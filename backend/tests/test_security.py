@@ -48,10 +48,13 @@ def test_access_token_round_trip(settings: Settings) -> None:
 
 def test_tampered_access_token_is_rejected(settings: Settings) -> None:
     token = create_access_token(uuid.uuid4(), settings)
-    replacement = "a" if token[-1] != "a" else "b"
+    header, payload, signature = token.split(".")
+    index = len(signature) // 2
+    replacement = "a" if signature[index] != "a" else "b"
+    tampered_signature = f"{signature[:index]}{replacement}{signature[index + 1:]}"
 
     with pytest.raises(AppError, match="invalid or expired"):
-        decode_access_token(f"{token[:-1]}{replacement}", settings)
+        decode_access_token(f"{header}.{payload}.{tampered_signature}", settings)
 
 
 def test_expired_access_token_is_rejected(settings: Settings) -> None:
