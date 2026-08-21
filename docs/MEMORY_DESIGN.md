@@ -115,9 +115,30 @@ valid_until
 metadata
 ```
 
+M2 已为持久化后的 Memory 增加 Provenance：
+
+```text
+source_conversation_id
+extraction_job_id
+source_message_ids
+reason
+```
+
+`source_message_ids` 当前记录本次固定提取窗口的完整消息范围，便于审计和重放，不宣称每条
+消息都是该 Memory 的直接证据。后续可以让 Extractor 输出精确 Evidence IDs，并由应用代码
+校验这些 ID 必须属于当前输入窗口。
+
 ## 5. Memory Extraction 原则
 
 Extractor 应优先保证 Precision，而不是尽可能多地存信息。
+
+安全边界：
+
+- 只提取用户明确表达或确认的信息；
+- 不根据 Assistant 的陈述推断用户事实；
+- 不推断健康、族裔、宗教、政治或性取向等敏感属性；
+- 不保存密码、API Key、Token、金融账号等秘密；
+- 每次最多返回 5 条 Candidate，宁缺毋滥。
 
 好的 Memory：
 

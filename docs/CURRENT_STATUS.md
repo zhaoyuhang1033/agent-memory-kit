@@ -242,11 +242,14 @@ M1 — Multi-user Streaming Chat 的代码范围已完成。进入 M2 前，应�
 - 独立 Memory Worker，不依赖 Redis、MQ 或 LangGraph
 - User-scoped Memory Inspector API、软删除与 React 记忆库页面
 - Conversation 删除时显式清理未完成的 Extraction Job
+- Memory Provenance：来源 Conversation、Extraction Job、消息窗口与提取理由
+- Inspector 展示来源会话、来源消息数量和提取理由
+- Prompt 拒绝秘密与未经确认的敏感属性，并限制每次最多 5 条 Candidate
 
 验证结果：
 
 ```text
-backend pytest: 31 passed（默认测试）
+backend pytest: 34 passed（默认测试）
 backend ruff: passed
 backend mypy: passed
 frontend lint: passed
@@ -254,7 +257,7 @@ frontend build: passed（Node 22.11 低于 Vite 建议的 22.12，但构建成�
 ```
 
 真实 PostgreSQL 集成测试与 Migration Upgrade 尚未在本轮执行；启用 M2 前需要把数据库升级
-到 `20260820_0003`，并单独启动 `python -m app.services.memory.worker`。
+到 `20260821_0004`，并单独启动 `python -m app.services.memory.worker`。
 
 ## 下一步推荐任务
 

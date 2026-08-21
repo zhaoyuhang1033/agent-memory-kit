@@ -112,6 +112,10 @@ JWT_SECRET=change-me
 LLM_API_KEY=...
 LLM_BASE_URL=...
 LLM_MODEL=...
+LLM_LOG_REQUESTS=false
+MEMORY_EXTRACTION_DELAY_SECONDS=15
+MEMORY_WORKER_POLL_SECONDS=2
+MEMORY_WORKER_BATCH_SIZE=10
 ```
 
 `.env` 不进入 Git。
@@ -181,8 +185,37 @@ Memory Model
 ↓
 Memory Extractor
 ↓
+Conversation-scoped Extraction Job
+↓
+Memory Worker
+↓
 Memory Inspector
 ```
+
+### M2 Worker 本地启动
+
+Memory Extraction 使用独立进程。在另一个终端中进入 `backend` 后运行：
+
+```bash
+uv run python -m app.services.memory.worker
+```
+
+如果使用项目虚拟环境，也可以运行：
+
+```powershell
+.\.venv\Scripts\python.exe -m app.services.memory.worker
+```
+
+仅启动 FastAPI 时聊天仍可工作，提取任务会保存在 PostgreSQL 中等待 Worker 恢复。启用
+M2 前必须先执行 `alembic upgrade head`；当前 Migration Head 为 `20260821_0004`。
+
+需要检查完整 LLM 请求体时，可在本地 `.env` 临时设置：
+
+```text
+LLM_LOG_REQUESTS=true
+```
+
+日志包含完整对话内容，但 Authorization 会被脱敏。调试结束后应恢复为 `false`。
 
 ### Phase 6
 

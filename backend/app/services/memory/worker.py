@@ -83,7 +83,13 @@ async def process_job(job_id: uuid.UUID) -> None:
                 len(candidates),
             )
             memory_service = MemoryService(session, MemoryRepository(session))
-            await memory_service.store_candidates(job.user_id, job.conversation_id, candidates)
+            await memory_service.store_candidates(
+                job.user_id,
+                job.conversation_id,
+                candidates,
+                extraction_job_id=job.id,
+                source_message_ids=[message.id for message in batch],
+            )
             job.last_processed_at = high_water
             # Newer messages require another delayed pass; otherwise the durable row is done.
             latest = await messages.latest_completed_at(job.user_id, job.conversation_id)

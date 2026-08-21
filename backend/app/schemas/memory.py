@@ -29,7 +29,7 @@ class MemoryCandidate(BaseModel):
 
 
 class MemoryExtractionResult(BaseModel):
-    memories: list[MemoryCandidate] = Field(default_factory=list, max_length=20)
+    memories: list[MemoryCandidate] = Field(default_factory=list, max_length=5)
 
 
 class MemoryResponse(BaseModel):
@@ -37,12 +37,15 @@ class MemoryResponse(BaseModel):
 
     id: uuid.UUID
     source_conversation_id: uuid.UUID
+    extraction_job_id: uuid.UUID | None
+    source_message_ids: list[str] | None
     type: MemoryType
     subject: str
     content: str
     structured_value: dict[str, Any] | None
     confidence: float
     importance: float
+    reason: str | None
     status: MemoryStatus
     valid_from: datetime | None
     valid_until: datetime | None

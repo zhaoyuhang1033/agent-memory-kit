@@ -15,7 +15,13 @@ class MemoryService:
         self._memories = memories
 
     async def store_candidates(
-        self, user_id: uuid.UUID, conversation_id: uuid.UUID, candidates: list[MemoryCandidate]
+        self,
+        user_id: uuid.UUID,
+        conversation_id: uuid.UUID,
+        candidates: list[MemoryCandidate],
+        *,
+        extraction_job_id: uuid.UUID | None = None,
+        source_message_ids: list[uuid.UUID] | None = None,
     ) -> None:
         """Persist validated candidates; lifecycle resolution is deliberately M4 scope."""
         for candidate in candidates:
@@ -23,12 +29,19 @@ class MemoryService:
                 Memory(
                     user_id=user_id,
                     source_conversation_id=conversation_id,
+                    extraction_job_id=extraction_job_id,
+                    source_message_ids=(
+                        [str(message_id) for message_id in source_message_ids]
+                        if source_message_ids is not None
+                        else None
+                    ),
                     type=candidate.type,
                     subject=candidate.subject,
                     content=candidate.content,
                     structured_value=candidate.structured_value,
                     confidence=candidate.confidence,
                     importance=candidate.importance,
+                    reason=candidate.reason,
                     status=MemoryStatus.ACTIVE,
                 )
             )

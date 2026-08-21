@@ -198,18 +198,42 @@ Status：
 ```text
 id
 user_id
+source_conversation_id
+extraction_job_id
+source_message_ids
 type
 subject
 content
 structured_value
 confidence
 importance
+reason
 status
 valid_from
 valid_until
 created_at
 updated_at
 ```
+
+### memory_extraction_jobs
+
+每个 Conversation 保留一个持久化任务与增量处理游标：
+
+```text
+id
+user_id
+conversation_id
+last_processed_at
+status
+run_after
+attempt_count
+lease_expires_at
+last_error
+created_at
+updated_at
+```
+
+Status：`idle / pending / processing / failed`。
 
 ### memory_events
 
@@ -311,23 +335,28 @@ POST  /memories/{id}/feedback
 10. 触发 Memory Extraction
 ```
 
-v0.1 中，Memory Extraction 可以在回答完成后同步执行。
-
-后续再考虑 Background Job。
+M2 中，步骤 9 与 Extraction Job 调度在同一个数据库事务中提交。提取本身不在 SSE 请求
+内执行，而是由独立 Worker 延迟处理，因此 Worker 停止不会阻塞聊天服务。
 
 ## 8. Memory Workflow
 
-第一阶段：
+M2 当前流程：
 
 ```text
-Conversation Messages
-        ↓
+Assistant Message Completed
+        ↓ same transaction
+Schedule / Coalesce Conversation Job
+        ↓ delayed polling
+PostgreSQL Lease (SKIP LOCKED)
+        ↓ fixed high-water range
 Memory Extractor
+        ↓ Pydantic validation
+Memory Store + Provenance
         ↓
-MemoryCandidate[]
-        ↓
-Memory Store
+Advance Cursor / Retry on Failure
 ```
+
+同一 Conversation 串行处理，不同 Conversation 可以通过 asyncio 或多个 Worker 进程并行。
 
 后续：
 
@@ -377,8 +406,10 @@ Memory Core 中的 Service 应该可以脱离 LangGraph 独立调用。
 - 使用 JWT Authentication。
 - 所有用户级资源必须验证 Ownership。
 - API Key 不进入日志。
+- 完整 LLM Request 日志默认关闭；开启调试时 Authorization 仍必须脱敏。
 - 普通用户不能看到内部 Prompt。
 - LLM Structured Output 必须先经过 Pydantic Validation 再持久化。
+- Memory Extractor 不保存凭据，也不推断用户未确认的敏感属性。
 
 ## 11. Testing
 
@@ -408,6 +439,7 @@ Memory Core 中的 Service 应该可以脱离 LangGraph 独立调用。
 ```text
 frontend
 backend
+memory-worker
 postgres
 ```
 

@@ -127,6 +127,8 @@
 .memory-type { padding:4px 8px; border-radius:8px; background:#e8f3ed; color:var(--green); font-size:10px; font-weight:700; }
 .memory-type.goal { background:#eef0fb; color:#515fa0; }.memory-type.episodic { background:#fff1df; color:#9a6726; }
 .memory-card h3 { margin:15px 0 7px; font-size:15px; }.memory-card>p { min-height:43px; margin:0; color:#4d5b53; font-size:13px; line-height:1.6; }
+.memory-reason { margin-top:13px; padding:9px 10px; border-radius:8px; background:#f4f7f4; color:#68756e; font-size:11px; line-height:1.5; }.memory-reason strong { display:block; margin-bottom:2px; color:#455249; }
+.memory-source { display:flex; justify-content:space-between; gap:10px; margin-top:13px; padding-top:10px; border-top:1px solid #edf1ed; color:#829088; font-size:10px; }.memory-source span:first-child { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .memory-scores { display:flex; gap:12px; margin:15px 0 9px; color:#64736b; font-size:11px; }.memory-card time { color:#98a29c; font-size:10px; }
 .memory-empty { min-height:340px; display:grid; place-content:center; justify-items:center; text-align:center; color:var(--green); gap:10px; }.memory-empty h3 { margin:3px 0 0; color:var(--ink); }
 @media(max-width:760px) {
