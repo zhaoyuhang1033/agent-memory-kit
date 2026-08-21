@@ -9,12 +9,15 @@ from app.core.exceptions import authentication_required
 from app.db.models.user import User
 from app.db.session import get_db_session
 from app.repositories.conversation_repository import ConversationRepository
+from app.repositories.memory_job_repository import MemoryJobRepository
+from app.repositories.memory_repository import MemoryRepository
 from app.repositories.message_repository import MessageRepository
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
 from app.services.chat_service import ChatService
 from app.services.conversation_service import ConversationService
 from app.services.llm_provider import LLMProvider, OpenAICompatibleProvider
+from app.services.memory.service import MemoryService
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -50,6 +53,7 @@ def get_conversation_service(session: DatabaseSession) -> ConversationService:
         session,
         ConversationRepository(session),
         MessageRepository(session),
+        MemoryJobRepository(session),
     )
 
 
@@ -67,14 +71,23 @@ LLMProviderDependency = Annotated[LLMProvider, Depends(get_llm_provider)]
 
 
 def get_chat_service(
-    session: DatabaseSession, llm: LLMProviderDependency
+    session: DatabaseSession, llm: LLMProviderDependency, settings: AppSettings
 ) -> ChatService:
     return ChatService(
         session,
         ConversationRepository(session),
         MessageRepository(session),
         llm,
+        MemoryJobRepository(session),
+        settings.memory_extraction_delay_seconds,
     )
 
 
 ChatServiceDependency = Annotated[ChatService, Depends(get_chat_service)]
+
+
+def get_memory_service(session: DatabaseSession) -> MemoryService:
+    return MemoryService(session, MemoryRepository(session))
+
+
+MemoryServiceDependency = Annotated[MemoryService, Depends(get_memory_service)]

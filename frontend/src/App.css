@@ -6,6 +6,8 @@
 .brand-mark { width:36px; height:36px; border-radius:11px; display:grid; place-items:center; color:white; background:var(--green); box-shadow:0 7px 16px #176b4d26; }
 .new-chat { margin:25px 0 24px; height:43px; border:0; border-radius:11px; background:var(--green); color:#fff; font-weight:600; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 7px 18px #176b4d20; }
 .new-chat:hover,.primary-button:hover { background:var(--green-dark); }
+.memory-nav { margin:-15px 0 20px; height:39px; border:0; border-radius:10px; background:transparent; color:#59655f; display:flex; align-items:center; gap:9px; padding:0 11px; font-weight:600; }
+.memory-nav:hover,.memory-nav.active { background:#fff; color:var(--green); }
 .conversation-label { padding:0 8px 9px; color:#758078; text-transform:uppercase; font-size:11px; font-weight:700; letter-spacing:1.1px; display:flex; justify-content:space-between; }
 .conversation-label span { background:#dce3dd; padding:1px 7px; border-radius:10px; }
 .conversation-list { flex:1; overflow:auto; }
@@ -112,6 +114,21 @@
 .auth-error { font-size:12px; color:var(--danger); background:#fff2f1; border-radius:8px; padding:9px; margin-bottom:8px; }
 .loading-screen { min-height:100vh; display:grid; place-content:center; justify-items:center; gap:13px; color:var(--muted); font-size:13px; }
 .sidebar-backdrop { display:none; }
+.memory-inspector { min-height:0; flex:1; overflow:auto; padding:42px max(28px,calc((100% - 980px)/2)); background:#f8faf7; }
+.memory-heading { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:24px; }
+.memory-heading h2 { margin:0 0 5px; font:700 25px 'Manrope',sans-serif; }
+.memory-heading p,.memory-empty p { margin:0; color:var(--muted); font-size:13px; }
+.memory-heading>span { padding:6px 10px; border-radius:14px; background:var(--mint); color:var(--green); font-size:12px; font-weight:700; }
+.memory-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px; }
+.memory-card { padding:18px; border:1px solid var(--line); border-radius:14px; background:white; box-shadow:0 5px 20px #23392c08; }
+.memory-card-top { display:flex; justify-content:space-between; align-items:center; }
+.memory-card-top button { border:0; background:transparent; color:#8a9690; padding:5px; }
+.memory-card-top button:hover { color:var(--danger); }
+.memory-type { padding:4px 8px; border-radius:8px; background:#e8f3ed; color:var(--green); font-size:10px; font-weight:700; }
+.memory-type.goal { background:#eef0fb; color:#515fa0; }.memory-type.episodic { background:#fff1df; color:#9a6726; }
+.memory-card h3 { margin:15px 0 7px; font-size:15px; }.memory-card>p { min-height:43px; margin:0; color:#4d5b53; font-size:13px; line-height:1.6; }
+.memory-scores { display:flex; gap:12px; margin:15px 0 9px; color:#64736b; font-size:11px; }.memory-card time { color:#98a29c; font-size:10px; }
+.memory-empty { min-height:340px; display:grid; place-content:center; justify-items:center; text-align:center; color:var(--green); gap:10px; }.memory-empty h3 { margin:3px 0 0; color:var(--ink); }
 @media(max-width:760px) {
   .sidebar { position:fixed; left:-300px; transition:left .2s; }
   .sidebar-open { left:0; }

@@ -2,9 +2,9 @@
 
 ## 当前阶段
 
-**Stage：** M1E — React Chat Frontend Completed
+**Stage：** M2 — Memory Extraction Completed
 
-**Target Milestone：** M1 — Multi-user Streaming Chat
+**Target Milestone：** M3 — Memory Recall
 
 ## 已确定技术选型
 
@@ -88,13 +88,13 @@ Persist Messages
 
 ### M2 — Memory Extraction
 
-- [ ] Memory Data Model
-- [ ] MemoryCandidate Schema
-- [ ] MemoryExtractor
-- [ ] Structured Output
-- [ ] Extraction Prompt
-- [ ] Extraction Trigger
-- [ ] Memory Inspector UI
+- [x] Memory Data Model
+- [x] MemoryCandidate Schema
+- [x] MemoryExtractor
+- [x] Structured Output
+- [x] Extraction Prompt
+- [x] Extraction Trigger
+- [x] Memory Inspector UI
 
 ### M3 — Memory Recall
 
@@ -233,17 +233,38 @@ backend mypy: passed
 
 M1 — Multi-user Streaming Chat 的代码范围已完成。进入 M2 前，应在本地 PostgreSQL 启动后执行完整集成测试和一次浏览器端到端联调。
 
-## 下一步推荐任务
+## 已完成：M2 — Memory Extraction
 
-开始 M2 — Memory Extraction：
+- Memory 与 Conversation-scoped Extraction Job 数据模型及 Alembic Migration
+- 高精度优先的 Extraction Prompt 与 Pydantic Structured Output 校验
+- Assistant Message 成功落库时，在同一事务中合并延迟提取任务
+- PostgreSQL `SKIP LOCKED` 租约、固定高水位、失败退避和增量处理游标
+- 独立 Memory Worker，不依赖 Redis、MQ 或 LangGraph
+- User-scoped Memory Inspector API、软删除与 React 记忆库页面
+- Conversation 删除时显式清理未完成的 Extraction Job
+
+验证结果：
 
 ```text
-Memory Data Model
-→ MemoryCandidate Schema
-→ MemoryExtractor
-→ Structured Output
-→ Extraction Trigger
-→ Memory Inspector UI
+backend pytest: 31 passed（默认测试）
+backend ruff: passed
+backend mypy: passed
+frontend lint: passed
+frontend build: passed（Node 22.11 低于 Vite 建议的 22.12，但构建成功）
+```
+
+真实 PostgreSQL 集成测试与 Migration Upgrade 尚未在本轮执行；启用 M2 前需要把数据库升级
+到 `20260820_0003`，并单独启动 `python -m app.services.memory.worker`。
+
+## 下一步推荐任务
+
+开始 M3 — Memory Recall：
+
+```text
+MemoryRetriever
+→ 简单 Ranking
+→ Prompt Injection
+→ Cross-conversation Test
 ```
 
 当前阶段不要引入：

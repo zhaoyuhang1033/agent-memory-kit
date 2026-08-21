@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     llm_base_url: str = "https://api.openai.com/v1"
     llm_model: str = "gpt-4o-mini"
     llm_timeout_seconds: float = Field(default=60.0, gt=0)
+    llm_log_requests: bool = False
+    memory_extraction_delay_seconds: int = Field(default=15, ge=0)
+    memory_worker_poll_seconds: float = Field(default=2.0, gt=0)
+    memory_worker_batch_size: int = Field(default=10, ge=1, le=100)
     cors_origins: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",

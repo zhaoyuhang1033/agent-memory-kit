@@ -107,6 +107,14 @@ def conversation_not_found() -> AppError:
     )
 
 
+def memory_not_found() -> AppError:
+    return AppError(
+        status_code=404,
+        code="memory_not_found",
+        message="Memory was not found.",
+    )
+
+
 def invalid_cursor() -> AppError:
     return AppError(
         status_code=400,

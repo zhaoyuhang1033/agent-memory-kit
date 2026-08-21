@@ -445,6 +445,24 @@ User Scope；不存在与跨用户访问统一返回 `conversation_not_found`。
 
 验证结束后，在运行 Uvicorn 的终端按 `Ctrl+C` 停止服务。
 
+### 启动 M2 Memory Worker
+
+Memory 提取与 HTTP/SSE 进程解耦。另开一个终端并保持相同环境变量，然后运行：
+
+```bash
+python -m app.services.memory.worker
+```
+
+Assistant 回复落库后会为对应 Conversation 合并一个延迟任务。Worker 从 PostgreSQL 租约
+到期任务、固定本次消息高水位，并在结构化输出通过 Pydantic 校验后写入 Memory。
+
+Memory Inspector API：
+
+```text
+GET    /api/v1/memories
+DELETE /api/v1/memories/{memory_id}
+```
+
 ## 八、运行自动化测试
 
 运行默认测试：

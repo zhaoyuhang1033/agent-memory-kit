@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 
 from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -55,12 +56,46 @@ class MessageRepository:
         )
         return list(result.scalars())
 
-    async def delete_for_conversation(
-        self, user_id: uuid.UUID, conversation_id: uuid.UUID
-    ) -> None:
+    async def delete_for_conversation(self, user_id: uuid.UUID, conversation_id: uuid.UUID) -> None:
         await self._session.execute(
             delete(Message).where(
                 Message.user_id == user_id,
                 Message.conversation_id == conversation_id,
             )
         )
+
+    async def list_completed_range(
+        self,
+        user_id: uuid.UUID,
+        conversation_id: uuid.UUID,
+        after: datetime | None,
+        through: datetime,
+    ) -> list[Message]:
+        """Read the fixed extraction range; `through` is the job high-water mark."""
+        filters = [
+            Message.user_id == user_id,
+            Message.conversation_id == conversation_id,
+            Message.status == "completed",
+            Message.created_at <= through,
+        ]
+        if after is not None:
+            filters.append(Message.created_at > after)
+        result = await self._session.execute(
+            select(Message).where(*filters).order_by(Message.created_at, Message.id)
+        )
+        return list(result.scalars())
+
+    async def latest_completed_at(
+        self, user_id: uuid.UUID, conversation_id: uuid.UUID
+    ) -> datetime | None:
+        result = await self._session.execute(
+            select(Message.created_at)
+            .where(
+                Message.user_id == user_id,
+                Message.conversation_id == conversation_id,
+                Message.status == "completed",
+            )
+            .order_by(Message.created_at.desc(), Message.id.desc())
+            .limit(1)
+        )
+        return result.scalar_one_or_none()

@@ -3,6 +3,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
 export interface User { id: string; email: string; created_at: string; updated_at: string }
 export interface Conversation { id: string; title: string; status: 'active' | 'archived'; created_at: string; updated_at: string }
 export interface Message { id: string; role: 'user' | 'assistant' | 'system'; content: string; status: 'pending' | 'streaming' | 'completed' | 'failed'; created_at: string; updated_at: string }
+export interface Memory { id: string; source_conversation_id: string; type: 'profile' | 'preference' | 'goal' | 'episodic'; subject: string; content: string; confidence: number; importance: number; status: string; created_at: string; updated_at: string }
 interface ApiError { error?: { message?: string } }
 
 async function request<T>(path: string, options: RequestInit = {}, token?: string): Promise<T> {
@@ -34,6 +35,10 @@ export const api = {
   async messages(token: string, conversationId: string) {
     return (await request<{ items: Message[] }>(`/conversations/${conversationId}/messages?limit=100`, {}, token)).items
   },
+  async memories(token: string) {
+    return (await request<{ items: Memory[] }>('/memories?limit=200', {}, token)).items
+  },
+  deleteMemory: (token: string, id: string) => request<void>(`/memories/${id}`, { method: 'DELETE' }, token),
   async streamMessage(token: string, conversationId: string, content: string, handlers: {
     start: (data: { message_id: string }) => void
     delta: (delta: string) => void

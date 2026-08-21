@@ -3,7 +3,7 @@ import type { FormEvent, KeyboardEvent } from 'react'
 import { Archive, BrainCircuit, LogOut, Menu, MessageSquareText, Plus, Send, Sparkles, Trash2, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { api, type Conversation, type Message, type User } from './api'
+import { api, type Conversation, type Memory, type Message, type User } from './api'
 import './App.css'
 
 function App() {
@@ -17,6 +17,8 @@ function App() {
   const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('amk_token')))
   const [error, setError] = useState('')
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [view, setView] = useState<'chat' | 'memories'>('chat')
+  const [memories, setMemories] = useState<Memory[]>([])
   const bottomRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -47,8 +49,20 @@ function App() {
     if (!token) return
     try {
       const conversation = await api.createConversation(token)
-      setConversations((items) => [conversation, ...items]); setActiveId(conversation.id); setMessages([]); setSidebarOpen(false)
+      setConversations((items) => [conversation, ...items]); setActiveId(conversation.id); setMessages([]); setSidebarOpen(false); setView('chat')
     } catch (reason) { handleError(reason) }
+  }
+
+  async function openMemories() {
+    if (!token) return
+    setView('memories'); setSidebarOpen(false); setError('')
+    try { setMemories(await api.memories(token)) } catch (reason) { handleError(reason) }
+  }
+
+  async function removeMemory(id: string) {
+    if (!token || !window.confirm('删除这条记忆？')) return
+    try { await api.deleteMemory(token, id); setMemories((items) => items.filter((item) => item.id !== id)) }
+    catch (reason) { handleError(reason) }
   }
 
   async function removeConversation(id: string) {
@@ -103,17 +117,18 @@ function App() {
     <aside className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''}`}>
       <div className="brand"><span className="brand-mark"><BrainCircuit size={20} /></span><span>Memory Kit</span></div>
       <button className="new-chat" onClick={() => void createConversation()}><Plus size={17} />新建会话</button>
+      <button className={`memory-nav ${view === 'memories' ? 'active' : ''}`} onClick={() => void openMemories()}><BrainCircuit size={16} />记忆库</button>
       <div className="conversation-label">最近会话 <span>{conversations.length}</span></div>
       <nav className="conversation-list" aria-label="会话列表">
         {conversations.map((conversation) => <div className={`conversation-row ${activeId === conversation.id ? 'active' : ''}`} key={conversation.id}>
-          <button className="conversation-main" onClick={() => { setActiveId(conversation.id); setSidebarOpen(false) }}><MessageSquareText size={16} /><span>{conversation.title}</span></button>
+          <button className="conversation-main" onClick={() => { setActiveId(conversation.id); setSidebarOpen(false); setView('chat') }}><MessageSquareText size={16} /><span>{conversation.title}</span></button>
           <div className="conversation-actions"><button title="归档" onClick={() => void archiveConversation(conversation.id)}><Archive size={14} /></button><button title="删除" onClick={() => void removeConversation(conversation.id)}><Trash2 size={14} /></button></div>
         </div>)}
         {!conversations.length && <p className="empty-sidebar">还没有会话，从一个新问题开始吧。</p>}
       </nav>
       <div className="user-card"><span className="avatar">{user?.email.slice(0, 1).toUpperCase()}</span><span className="user-email">{user?.email}</span><button title="退出登录" onClick={logout}><LogOut size={16} /></button></div>
     </aside>
-    <main className="chat-panel">
+    {view === 'memories' ? <MemoryInspector memories={memories} error={error} onDelete={removeMemory} onMenu={() => setSidebarOpen(true)} /> : <main className="chat-panel">
       <header className="chat-header"><button className="mobile-menu" aria-label="打开会话栏" onClick={() => setSidebarOpen(true)}><Menu size={20} /></button><div><h1>{activeConversation?.title ?? '开始新对话'}</h1><p><span className="online-dot" /> Memory runtime ready</p></div><div className="header-badge"><Sparkles size={15} /> M1 Chat</div></header>
       <section className="message-area" aria-live="polite">
         {!activeId ? <EmptyState onCreate={() => void createConversation()} /> : !messages.length ? <WelcomeState onPrompt={setDraft} /> : <div className="messages">{messages.map((message) => <MessageBubble key={message.id} message={message} />)}<div ref={bottomRef} /></div>}
@@ -123,8 +138,13 @@ function App() {
         <div className="composer"><textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={onComposerKeyDown} placeholder="输入消息，Enter 发送，Shift + Enter 换行" rows={1} disabled={streaming} /><button className="send-button" disabled={!draft.trim() || streaming} onClick={() => void sendMessage()} aria-label="发送消息"><Send size={18} /></button></div>
         <p className="composer-note">记忆功能将在 M2 接入。当前回答可能存在错误，请核实重要信息。</p>
       </footer>}
-    </main>
+    </main>}
   </div>
+}
+
+function MemoryInspector({ memories, error, onDelete, onMenu }: { memories: Memory[]; error: string; onDelete: (id: string) => void; onMenu: () => void }) {
+  const labels = { profile: '档案', preference: '偏好', goal: '目标', episodic: '事件' }
+  return <main className="chat-panel"><header className="chat-header"><button className="mobile-menu" aria-label="打开会话栏" onClick={onMenu}><Menu size={20} /></button><div><h1>记忆库</h1><p>查看系统为你保存的长期信息</p></div><div className="header-badge"><BrainCircuit size={15} /> M2 Memory</div></header><section className="memory-inspector">{error && <div className="error-toast">{error}</div>}<div className="memory-heading"><div><h2>长期记忆</h2><p>提取任务会在对话结束后延迟处理。</p></div><span>{memories.length} 条</span></div>{!memories.length ? <div className="memory-empty"><BrainCircuit size={30} /><h3>还没有提取到记忆</h3><p>在对话中表达长期偏好、目标或个人信息后，后台 Worker 会进行提取。</p></div> : <div className="memory-grid">{memories.map((memory) => <article className="memory-card" key={memory.id}><div className="memory-card-top"><span className={`memory-type ${memory.type}`}>{labels[memory.type]}</span><button title="删除记忆" onClick={() => onDelete(memory.id)}><Trash2 size={15} /></button></div><h3>{memory.subject}</h3><p>{memory.content}</p><div className="memory-scores"><span>可信度 {(memory.confidence * 100).toFixed(0)}%</span><span>重要性 {(memory.importance * 100).toFixed(0)}%</span></div><time>{new Date(memory.updated_at).toLocaleString('zh-CN')}</time></article>)}</div>}</section></main>
 }
 
 function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: string) => void }) {

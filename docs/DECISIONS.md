@@ -306,3 +306,32 @@ SQLAlchemy Relationship 可以作为对象导航工具，但不能被视为完�
 - Repository 不提供容易绕过 Owner 的通用读取方法；
 - 数据修复脚本和后台任务也必须复用相同的归属与事务规则；
 - 如果未来出现应用层无法可靠维护完整性的场景，需要重新评估本决策。
+
+---
+
+## ADR-012 — Memory Extraction 按 Conversation 延迟合并
+
+**Status：** Accepted
+
+### Decision
+
+Assistant Message 完成落库时，在同一事务中调度一个以 Conversation 为单位的持久化提取
+任务。每个 Conversation 只保留一个 Job 与处理游标；缓冲窗口内的新消息更新其执行时间。
+
+独立 Worker 使用 PostgreSQL `FOR UPDATE SKIP LOCKED` 获取任务。同一 Conversation 串行，
+不同 Conversation 可以并行。任务启动时固定已完成 Message 的高水位，处理中出现的新消息
+留给下一次任务。
+
+### Reason
+
+- Memory Extraction 不增加 SSE 响应延迟；
+- 连续消息可以合并，减少 LLM 调用和碎片记忆；
+- PostgreSQL Job 支持重试、租约和进程重启恢复；
+- M2 不需要提前引入 Redis、MQ 或 LangGraph。
+
+### Consequence
+
+- API 与 Memory Worker 必须作为两个进程运行；
+- Memory 在短暂延迟后最终一致，而不是消息落库后立即可见；
+- 提取上下文边界是 Conversation，Memory 归属边界仍然是 User；
+- M2 仅创建 Memory，重复、冲突、合并和取代由 M4 Resolver 处理。

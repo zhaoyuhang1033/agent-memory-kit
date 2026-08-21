@@ -7,6 +7,7 @@ from app.core.exceptions import conversation_not_found
 from app.db.models.conversation import Conversation, ConversationStatus
 from app.db.models.message import Message
 from app.repositories.conversation_repository import ConversationRepository
+from app.repositories.memory_job_repository import MemoryJobRepository
 from app.repositories.message_repository import MessageRepository
 from app.schemas.conversation import (
     ConversationCreate,
@@ -25,10 +26,12 @@ class ConversationService:
         session: AsyncSession,
         conversations: ConversationRepository,
         messages: MessageRepository,
+        memory_jobs: MemoryJobRepository | None = None,
     ) -> None:
         self._session = session
         self._conversations = conversations
         self._messages = messages
+        self._memory_jobs = memory_jobs
 
     async def create(self, user_id: uuid.UUID, data: ConversationCreate) -> Conversation:
         conversation = Conversation(
@@ -99,6 +102,8 @@ class ConversationService:
     async def delete(self, user_id: uuid.UUID, conversation_id: uuid.UUID) -> None:
         conversation = await self.get(user_id, conversation_id)
         await self._messages.delete_for_conversation(user_id, conversation_id)
+        if self._memory_jobs is not None:
+            await self._memory_jobs.delete_for_conversation(user_id, conversation_id)
         await self._conversations.delete(conversation)
         await self._session.commit()
 
